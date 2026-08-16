@@ -1,0 +1,25 @@
+<div class="properties-panel" *ngIf="node; else noSelection">
+  <h4>节点属性</h4>
+  <div class="property-group">
+    <label>标题</label>
+    <input type="text" [value]="node.title" readonly>
+  </div>
+  <div class="property-group">
+    <label>描述</label>
+    <textarea readonly>{{ node.description }}</textarea>
+  </div>
+  <div class="property-group">
+    <label>类型</label>
+    <input type="text" [value]="node.type" readonly>
+  </div>
+  <div class="property-group">
+    <label>颜色</label>
+    <div class="color-preview" [style.background]="node.color"></div>
+  </div>
+</div>
+
+<ng-template #noSelection>
+  <div class="empty-state">
+    <p>选择一个节点查看属性</p>
+  </div>
+</ng-template>

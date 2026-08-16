@@ -1,0 +1,420 @@
+<div class="editor-container">
+  <div class="toolbar">
+    <div class="toolbar-section">
+      <button (click)="addNode('start', 200, 200)" class="toolbar-btn" title="开始节点">⭕ 开始</button>
+      <button (click)="addNode('end', 200, 300)" class="toolbar-btn" title="结束节点">⭕ 结束</button>
+      <button (click)="addNode('process', 200, 250)" class="toolbar-btn" title="处理节点">▢ 处理</button>
+      <button (click)="addNode('decision', 200, 350)" class="toolbar-btn" title="判断节点">◇ 判断</button>
+      <button (click)="addNode('subprocess', 200, 450)" class="toolbar-btn" title="子流程节点">▢ 子流程</button>
+    </div>
+    <div class="toolbar-section">
+      <button (click)="addHorizontalLane()" class="toolbar-btn" title="添加水平泳道">━ 水平泳道</button>
+      <button (click)="addVerticalLane()" class="toolbar-btn" title="添加垂直泳道">┃ 垂直泳道</button>
+    </div>
+    <div class="toolbar-section">
+      <button (click)="autoLayout('hierarchical')" class="toolbar-btn" title="层次布局">📐 层次布局</button>
+      <button (click)="autoLayout('grid')" class="toolbar-btn" title="网格布局">⊞ 网格布局</button>
+    </div>
+    <div class="toolbar-section">
+      <button (click)="alignNodes('left')" class="toolbar-btn" title="左对齐" [class.disabled]="selectedNodeIds.length < 2">⮜ 左对齐</button>
+      <button (click)="alignNodes('right')" class="toolbar-btn" title="右对齐" [class.disabled]="selectedNodeIds.length < 2">⮞ 右对齐</button>
+      <button (click)="alignNodes('top')" class="toolbar-btn" title="顶对齐" [class.disabled]="selectedNodeIds.length < 2">⮉ 顶对齐</button>
+      <button (click)="alignNodes('bottom')" class="toolbar-btn" title="底对齐" [class.disabled]="selectedNodeIds.length < 2">⮋ 底对齐</button>
+      <button (click)="distributeNodes('horizontal')" class="toolbar-btn" title="水平等间距" [class.disabled]="selectedNodeIds.length < 3">↔ 水平分布</button>
+      <button (click)="distributeNodes('vertical')" class="toolbar-btn" title="垂直等间距" [class.disabled]="selectedNodeIds.length < 3">↕ 垂直分布</button>
+    </div>
+    <div class="toolbar-section">
+      <button (click)="validate()" class="toolbar-btn" title="校验流程图">✓ 校验</button>
+      <button (click)="exportToJSON()" class="toolbar-btn" title="导出JSON">📄 JSON</button>
+      <button (click)="exportToSVG()" class="toolbar-btn" title="导出SVG">🖼 SVG</button>
+      <button (click)="exportToPNG()" class="toolbar-btn" title="导出PNG">📷 PNG</button>
+      <button (click)="exportToBPMN()" class="toolbar-btn" title="导出BPMN">📊 BPMN</button>
+    </div>
+    <div class="toolbar-section">
+      <button (click)="toggleVersionHistory()" class="toolbar-btn" title="版本历史">📜 版本历史</button>
+      <button (click)="toggleReplayPanel()" class="toolbar-btn" [class.active]="showReplayPanel" title="回放操作历史">📼 回放</button>
+    </div>
+    <div class="toolbar-section">
+      <span>缩放: {{ (zoom * 100).toFixed(0) }}%</span>
+      <button (click)="canvasService.setZoom(zoom + 0.1)" class="toolbar-btn">+</button>
+      <button (click)="canvasService.setZoom(zoom - 0.1)" class="toolbar-btn">-</button>
+      <button (click)="canvasService.setZoom(1)" class="toolbar-btn">重置</button>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <div class="canvas-container">
+      <svg
+        #canvas
+        class="canvas"
+        (mousedown)="onMouseDown($event)"
+        (mousemove)="onMouseMove($event)"
+        (mouseup)="onMouseUp($event)"
+        (wheel)="onWheel($event)"
+        (contextmenu)="onCanvasContextMenu($event)"
+        width="5000"
+        height="5000"
+      >
+        <defs>
+          <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e0e0e0" stroke-width="0.5"/>
+          </pattern>
+          <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
+            <polygon points="0 0, 10 3.5, 0 7" fill="#333"/>
+          </marker>
+        </defs>
+
+        <g [style.transform]="'scale(' + zoom + ') translate(' + pan.x + 'px, ' + pan.y + 'px)'" style="transform-origin: 0 0;">
+          <rect width="5000" height="5000" fill="url(#grid)"/>
+
+          <svg:g *ngFor="let lane of lanes" class="lane">
+            <rect
+              [attr.x]="lane.x"
+              [attr.y]="lane.y"
+              [attr.width]="lane.width"
+              [attr.height]="lane.height"
+              fill="#e8e8e8"
+              stroke="#ccc"
+              stroke-width="1"
+            />
+            <text
+              [attr.x]="lane.x + 10"
+              [attr.y]="lane.y + 25"
+              font-family="Arial"
+              font-size="14"
+              fill="#666"
+            >{{ lane.title }}</text>
+          </svg:g>
+
+          <svg:g *ngFor="let guide of alignmentGuides.horizontal" class="alignment-guide">
+            <line
+              x1="0"
+              [attr.y1]="guide"
+              x2="5000"
+              [attr.y2]="guide"
+              stroke="#2196F3"
+              stroke-width="1"
+              stroke-dasharray="5,5"
+            />
+          </svg:g>
+          <svg:g *ngFor="let guide of alignmentGuides.vertical" class="alignment-guide">
+            <line
+              [attr.x1]="guide"
+              y1="0"
+              [attr.x2]="guide"
+              y2="5000"
+              stroke="#2196F3"
+              stroke-width="1"
+              stroke-dasharray="5,5"
+            />
+          </svg:g>
+
+          <svg:g *ngFor="let edge of edges" class="edge">
+            <g *ngIf="edge.points && edge.points.length > 1">
+              <polyline
+                *ngIf="edge.style !== 'bezier'"
+                [attr.points]="getEdgePointsStr(edge)"
+                [attr.stroke]="edge.color"
+                [attr.stroke-width]="edge.thickness"
+                fill="none"
+                marker-end="url(#arrowhead)"
+              />
+              <path
+                *ngIf="edge.style === 'bezier'"
+                [attr.d]="'M ' + edge.points[0].x + ',' + edge.points[0].y + ' C ' + edge.points[1].x + ',' + edge.points[1].y + ' ' + edge.points[2].x + ',' + edge.points[2].y + ' ' + edge.points[3].x + ',' + edge.points[3].y"
+                [attr.stroke]="edge.color"
+                [attr.stroke-width]="edge.thickness"
+                fill="none"
+                marker-end="url(#arrowhead)"
+              />
+              <text
+                *ngIf="edge.label"
+                [attr.x]="(edge.points[0].x + edge.points[edge.points.length - 1].x) / 2"
+                [attr.y]="(edge.points[0].y + edge.points[edge.points.length - 1].y) / 2 - 5"
+                text-anchor="middle"
+                font-family="Arial"
+                font-size="11"
+                fill="#666"
+              >{{ edge.label }}</text>
+            </g>
+          </svg:g>
+
+          <line
+            *ngIf="creatingEdge"
+            [attr.x1]="getEdgeStartPoint().x"
+            [attr.y1]="getEdgeStartPoint().y"
+            [attr.x2]="tempEdgeEnd.x"
+            [attr.y2]="tempEdgeEnd.y"
+            stroke="#2196F3"
+            stroke-width="2"
+            stroke-dasharray="5,5"
+          />
+
+          <svg:g
+            *ngFor="let node of nodes"
+            [class.selected]="selectedNode?.id === node.id"
+            [class.multi-selected]="selectedNodeIds.includes(node.id)"
+            [class.highlighted]="highlightedNodeId === node.id"
+            class="node"
+            (mousedown)="onMouseDown($event, node)"
+            (contextmenu)="onCanvasContextMenu($event, node)"
+          >
+            <rect
+              *ngIf="highlightedNodeId === node.id"
+              class="highlight-border"
+              [attr.x]="node.x - 6"
+              [attr.y]="node.y - 6"
+              [attr.width]="node.width + 12"
+              [attr.height]="node.height + 12"
+              fill="none"
+              stroke="#f44336"
+              stroke-width="3"
+              rx="10"
+            />
+            <rect
+              *ngIf="selectedNodeIds.includes(node.id)"
+              [attr.x]="node.x - 4"
+              [attr.y]="node.y - 4"
+              [attr.width]="node.width + 8"
+              [attr.height]="node.height + 8"
+              fill="none"
+              [attr.stroke]="selectedNode?.id === node.id ? '#2196F3' : '#FF9800'"
+              stroke-width="2"
+              [attr.stroke-dasharray]="selectedNode?.id === node.id ? 'none' : '5,3'"
+              rx="8"
+            />
+
+            <ellipse
+              *ngIf="node.type === 'start' || node.type === 'end'"
+              [attr.cx]="node.x + node.width / 2"
+              [attr.cy]="node.y + node.height / 2"
+              [attr.rx]="node.width / 2"
+              [attr.ry]="node.height / 2"
+              [attr.fill]="node.color"
+              stroke="#333"
+              [attr.stroke-width]="node.type === 'end' ? 3 : 1"
+            />
+            <polygon
+              *ngIf="node.type === 'decision'"
+              [attr.points]="[
+                (node.x + node.width / 2) + ',' + node.y,
+                (node.x + node.width) + ',' + (node.y + node.height / 2),
+                (node.x + node.width / 2) + ',' + (node.y + node.height),
+                node.x + ',' + (node.y + node.height / 2)
+              ].join(' ')"
+              [attr.fill]="node.color"
+              stroke="#333"
+              stroke-width="1"
+            />
+            <rect
+              *ngIf="node.type === 'subprocess'"
+              [attr.x]="node.x + 2"
+              [attr.y]="node.y"
+              [attr.width]="node.width - 4"
+              [attr.height]="node.height"
+              [attr.fill]="node.color"
+              stroke="#333"
+              stroke-width="2"
+              rx="5"
+            />
+            <rect
+              *ngIf="node.type === 'process'"
+              [attr.x]="node.x"
+              [attr.y]="node.y"
+              [attr.width]="node.width"
+              [attr.height]="node.height"
+              [attr.fill]="node.color"
+              stroke="#333"
+              stroke-width="1"
+              rx="5"
+            />
+
+            <text
+              [attr.x]="node.x + node.width / 2"
+              [attr.y]="node.y + node.height / 2 + 5"
+              text-anchor="middle"
+              font-family="Arial"
+              font-size="12"
+              fill="white"
+            >{{ node.title }}</text>
+
+            <g *ngIf="selectedNode?.id === node.id" class="anchor-points">
+              <circle (mousedown)="onAnchorClick($event, node, 'top')" [attr.cx]="node.x + node.width / 2" [attr.cy]="node.y" r="6" fill="#2196F3" stroke="#fff" stroke-width="2"/>
+              <circle (mousedown)="onAnchorClick($event, node, 'bottom')" [attr.cx]="node.x + node.width / 2" [attr.cy]="node.y + node.height" r="6" fill="#2196F3" stroke="#fff" stroke-width="2"/>
+              <circle (mousedown)="onAnchorClick($event, node, 'left')" [attr.cx]="node.x" [attr.cy]="node.y + node.height / 2" r="6" fill="#2196F3" stroke="#fff" stroke-width="2"/>
+              <circle (mousedown)="onAnchorClick($event, node, 'right')" [attr.cx]="node.x + node.width" [attr.cy]="node.y + node.height / 2" r="6" fill="#2196F3" stroke="#fff" stroke-width="2"/>
+            </g>
+          </svg:g>
+
+          <svg:g *ngFor="let user of onlineUsers" class="remote-cursor">
+            <circle
+              [attr.cx]="user.cursorX"
+              [attr.cy]="user.cursorY"
+              r="8"
+              [attr.fill]="user.color"
+              opacity="0.8"
+            />
+            <text
+              [attr.x]="user.cursorX + 12"
+              [attr.y]="user.cursorY + 4"
+              font-family="Arial"
+              font-size="12"
+              [attr.fill]="user.color"
+            >{{ user.username }}</text>
+          </svg:g>
+
+          <svg:g
+            *ngFor="let comment of rootComments"
+            class="comment-bubble"
+            [class.resolved]="comment.resolved"
+            [attr.transform]="'translate(' + getCommentPosition(comment).x + ', ' + getCommentPosition(comment).y + ')'"
+          >
+            <g (mouseenter)="showCommentTooltip(comment)" (mouseleave)="hideCommentTooltip(comment)" (click)="$event.stopPropagation()">
+              <circle cx="0" cy="0" r="16" [attr.fill]="comment.resolved ? '#9E9E9E' : '#FFC107'" [attr.opacity]="comment.resolved ? 0.5 : 1"/>
+              <text x="0" y="5" text-anchor="middle" font-size="14" fill="white">💬</text>
+              <g *ngIf="comment.replies && comment.replies.length > 0">
+                <circle cx="12" cy="-12" r="10" fill="#F44336"/>
+                <text x="12" y="-8" text-anchor="middle" font-size="11" fill="white" font-weight="bold">{{ comment.replies.length }}</text>
+              </g>
+            </g>
+          </svg:g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <h3>在线用户 ({{ onlineUsers.length }})</h3>
+        <div class="user-list">
+          <div *ngFor="let user of onlineUsers" class="user-item">
+            <span class="user-color" [style.background-color]="user.color"></span>
+            <span>{{ user.username }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-section" *ngIf="selectedNode">
+        <h3>节点属性</h3>
+        <div class="property-row">
+          <label>标题:</label>
+          <input [(ngModel)]="selectedNode.title" (change)="onNodePropertyChange(selectedNode.id, 'title', selectedNode.title)">
+        </div>
+        <div class="property-row">
+          <label>描述:</label>
+          <textarea [(ngModel)]="selectedNode.description" (change)="onNodePropertyChange(selectedNode.id, 'description', selectedNode.description)"></textarea>
+        </div>
+        <div class="property-row">
+          <label>颜色:</label>
+          <input type="color" [(ngModel)]="selectedNode.color" (change)="onNodePropertyChange(selectedNode.id, 'color', selectedNode.color)">
+        </div>
+        <button (click)="deleteNode(selectedNode.id)" class="delete-btn" [disabled]="isReplaying">删除节点</button>
+      </div>
+
+      <div class="sidebar-section">
+        <h3>快捷键</h3>
+        <ul class="shortcut-list">
+          <li>滚轮: 缩放画布</li>
+          <li>拖拽节点: 移动位置</li>
+          <li>Shift+点击: 多选节点</li>
+          <li>点击锚点: 创建连线</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="version-history-panel" *ngIf="showVersionHistory">
+      <app-version-history></app-version-history>
+    </div>
+
+    <div
+      *ngIf="showCommentInput"
+      class="comment-input-container"
+      [style.left.px]="commentInputPosition.x * zoom + pan.x * zoom + 40"
+      [style.top.px]="commentInputPosition.y * zoom + pan.y * zoom"
+    >
+      <div class="comment-input-header">
+        <span>添加评论</span>
+        <button class="close-btn" (click)="cancelComment()">✕</button>
+      </div>
+      <textarea
+        class="comment-textarea"
+        [(ngModel)]="newCommentContent"
+        placeholder="输入评论内容..."
+        (keydown.enter)="onCommentKeydown($event)"
+        autofocus
+      ></textarea>
+      <div class="comment-input-actions">
+        <span class="hint">Ctrl+Enter 提交</span>
+        <button class="cancel-btn" (click)="cancelComment()">取消</button>
+        <button class="submit-btn" (click)="submitComment()">提交</button>
+      </div>
+    </div>
+
+    <div
+      *ngFor="let comment of commentsWithVisibleTooltip"
+      class="comment-tooltip"
+      [class.resolved]="comment.resolved"
+      [style.left.px]="getCommentPosition(comment).x * zoom + pan.x * zoom + 30"
+      [style.top.px]="getCommentPosition(comment).y * zoom + pan.y * zoom - 10"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="tooltip-header">
+        <span class="tooltip-title">
+          {{ comment.resolved ? '已解决' : '评论' }}
+        </span>
+        <button class="resolve-btn" (click)="resolveComment(comment)" [title]="comment.resolved ? '重新打开' : '标记为已解决'">
+          {{ comment.resolved ? '↩️' : '✓' }}
+        </button>
+        <button class="close-btn" (click)="comment.showTooltip = false">✕</button>
+      </div>
+      <div class="tooltip-content">
+        <p class="comment-text">{{ comment.content }}</p>
+        <p class="comment-time">{{ formatDate(comment.createdAt) }}</p>
+      </div>
+      <div class="tooltip-replies" *ngIf="comment.replies && comment.replies.length > 0">
+        <div class="reply-item" *ngFor="let reply of comment.replies">
+          <p class="reply-text">{{ reply.content }}</p>
+          <p class="reply-time">{{ formatDate(reply.createdAt) }}</p>
+        </div>
+      </div>
+      <div class="tooltip-actions" *ngIf="!comment.resolved">
+        <div *ngIf="replyingToCommentId !== comment.id">
+          <button class="reply-btn" (click)="startReply(comment.id)">💬 回复</button>
+        </div>
+        <div *ngIf="replyingToCommentId === comment.id" class="reply-input-container">
+          <textarea
+            class="reply-textarea"
+            [(ngModel)]="replyContent"
+            placeholder="输入回复..."
+            (keydown.enter)="onReplyKeydown($event, comment)"
+            autofocus
+          ></textarea>
+          <div class="reply-actions">
+            <button class="cancel-btn" (click)="cancelReply()">取消</button>
+            <button class="submit-btn" (click)="submitReply(comment)">回复</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <app-validation-panel
+      *ngIf="showValidationPanel"
+      [errors]="validationErrors"
+      [nodes]="nodes"
+      (close)="closeValidationPanel()"
+      (focusNode)="focusOnNode($event)"
+      class="validation-panel-wrapper"
+    ></app-validation-panel>
+  </div>
+
+  <div *ngIf="isReplaying" class="replay-overlay-indicator">
+    🔒 回放模式 - 画布只读
+  </div>
+
+  <app-replay-panel
+    *ngIf="showReplayPanel"
+    [records]="replayRecords"
+    (frameChange)="onReplayFrameChange($event)"
+    (exit)="exitReplay()"
+    class="replay-panel-wrapper"
+  ></app-replay-panel>
+</div>

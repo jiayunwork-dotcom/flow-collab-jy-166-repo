@@ -1,0 +1,93 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: flow-collab-postgres
+    environment:
+      POSTGRES_DB: flowcollab
+      POSTGRES_USER: flowcollab
+      POSTGRES_PASSWORD: flowcollab123
+    ports:
+      - "5440:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/db/init:/docker-entrypoint-initdb.d
+    networks:
+      - flow-collab-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flowcollab"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: flow-collab-redis
+    ports:
+      - "6390:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - flow-collab-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: flow-collab-backend
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_USER=flowcollab
+      - DB_PASSWORD=flowcollab123
+      - DB_NAME=flowcollab
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    networks:
+      - flow-collab-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: flow-collab-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend
+    networks:
+      - flow-collab-network
+
+  nginx:
+    image: nginx:alpine
+    container_name: flow-collab-nginx
+    ports:
+      - "8180:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - flow-collab-network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  flow-collab-network:
+    driver: bridge

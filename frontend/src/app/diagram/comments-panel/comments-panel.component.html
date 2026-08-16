@@ -1,0 +1,34 @@
+<div class="comments-panel">
+  <h4>评论</h4>
+
+  <div class="add-comment">
+    <textarea
+      [(ngModel)]="newComment"
+      placeholder="添加评论..."
+      rows="3"
+    ></textarea>
+    <button (click)="addComment()" class="add-btn">发布</button>
+  </div>
+
+  <div class="comments-list">
+    <div
+      *ngFor="let comment of comments"
+      class="comment-item"
+      [class.resolved]="comment.resolved"
+    >
+      <div class="comment-header">
+        <span class="author">{{ comment.author }}</span>
+        <span class="date">{{ formatDate(comment.createdAt) }}</span>
+      </div>
+      <p class="content">{{ comment.content }}</p>
+      <div class="comment-actions">
+        <button
+          (click)="resolveComment(comment)"
+          class="resolve-btn"
+        >
+          {{ comment.resolved ? '重新打开' : '标记已解决' }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

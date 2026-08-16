@@ -1,0 +1,64 @@
+.version-history {
+  padding: 16px;
+}
+
+h4 {
+  margin: 0 0 16px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+}
+
+.versions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.version-item {
+  padding: 12px;
+  background: #f9f9f9;
+  border-radius: 6px;
+  border-left: 3px solid #2196F3;
+}
+
+.version-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.version-number {
+  font-size: 13px;
+  font-weight: 600;
+  color: #2196F3;
+}
+
+.rollback-btn {
+  padding: 4px 10px;
+  background: none;
+  border: 1px solid #2196F3;
+  border-radius: 4px;
+  font-size: 11px;
+  color: #2196F3;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover {
+    background: #2196F310;
+  }
+}
+
+.version-summary {
+  margin: 0 0 8px 0;
+  font-size: 13px;
+  color: #555;
+}
+
+.version-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 11px;
+  color: #999;
+}

@@ -1,0 +1,54 @@
+<div class="toolbar">
+  <div class="toolbar-group">
+    <button
+      *ngFor="let node of nodeTypes"
+      (click)="addNodeType(node.type)"
+      class="toolbar-btn"
+    >
+      {{ node.label }}
+    </button>
+  </div>
+
+  <div class="toolbar-divider"></div>
+
+  <div class="toolbar-group">
+    <button (click)="doAutoLayout('hierarchical')" class="toolbar-btn" title="层次布局">层次布局</button>
+    <button (click)="doAutoLayout('grid')" class="toolbar-btn" title="网格布局">网格布局</button>
+  </div>
+
+  <div class="toolbar-divider"></div>
+
+  <div class="toolbar-group" [class.disabled]="selectedNodeCount < 2">
+    <button (click)="doAlign('left')" class="toolbar-btn" title="左对齐" [disabled]="selectedNodeCount < 2">⮜ 左对齐</button>
+    <button (click)="doAlign('right')" class="toolbar-btn" title="右对齐" [disabled]="selectedNodeCount < 2">⮞ 右对齐</button>
+    <button (click)="doAlign('top')" class="toolbar-btn" title="顶对齐" [disabled]="selectedNodeCount < 2">⮉ 顶对齐</button>
+    <button (click)="doAlign('bottom')" class="toolbar-btn" title="底对齐" [disabled]="selectedNodeCount < 2">⮋ 底对齐</button>
+    <button (click)="doDistribute('horizontal')" class="toolbar-btn" title="水平分布" [disabled]="selectedNodeCount < 3">↔ 水平分布</button>
+    <button (click)="doDistribute('vertical')" class="toolbar-btn" title="垂直分布" [disabled]="selectedNodeCount < 3">↕ 垂直分布</button>
+  </div>
+
+  <div class="toolbar-divider"></div>
+
+  <div class="toolbar-group">
+    <button (click)="doValidate()" class="toolbar-btn">✓ 校验</button>
+    <button (click)="exportAs('json')" class="toolbar-btn">📄 JSON</button>
+    <button (click)="exportAs('svg')" class="toolbar-btn">🖼 SVG</button>
+    <button (click)="exportAs('png')" class="toolbar-btn">📷 PNG</button>
+    <button (click)="exportAs('bpmn')" class="toolbar-btn">📊 BPMN</button>
+  </div>
+
+  <div class="toolbar-divider"></div>
+
+  <div class="toolbar-group">
+    <button (click)="doShowVersionHistory()" class="toolbar-btn" title="版本历史">📜 版本历史</button>
+  </div>
+
+  <div class="toolbar-divider"></div>
+
+  <div class="toolbar-group">
+    <button (click)="doZoomOut()" class="toolbar-btn">−</button>
+    <span class="zoom-level">100%</span>
+    <button (click)="doZoomIn()" class="toolbar-btn">+</button>
+    <button (click)="doResetZoom()" class="toolbar-btn">重置</button>
+  </div>
+</div>

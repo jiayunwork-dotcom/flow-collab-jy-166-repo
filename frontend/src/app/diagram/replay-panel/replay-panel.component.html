@@ -1,0 +1,85 @@
+<div class="replay-panel">
+  <div class="replay-panel-header">
+    <span class="replay-title">📼 操作回放</span>
+    <button class="exit-btn" (click)="exitReplay()">退出回放</button>
+  </div>
+
+  <div class="replay-panel-body">
+    <div class="operation-list-container">
+      <div class="operation-list" #operationList>
+        <div
+          *ngFor="let record of records; let i = index"
+          class="operation-item"
+          [class.active]="currentFrame === i"
+          [id]="'op-item-' + i"
+          (click)="onOperationClick(i)"
+        >
+          <span class="op-icon">{{ getOperationIcon(record.type) }}</span>
+          <span class="op-color-block" [style.background-color]="record.operatorColor"></span>
+          <span class="op-text">{{ record.operatorName }} {{ getOperationLabel(record.type) }}</span>
+          <span class="op-time">{{ formatTime(record.timestamp) }}</span>
+        </div>
+        <div *ngIf="records.length === 0" class="empty-hint">暂无操作记录</div>
+      </div>
+    </div>
+
+    <div class="replay-right">
+      <div class="playback-controls">
+        <button class="play-btn" (click)="togglePlayback()">
+          {{ isPlaying ? '⏸' : '▶' }}
+        </button>
+
+        <div class="progress-bar-container" (click)="onProgressBarClick($event)">
+          <div class="progress-bar-track" [class.dragging]="isDragging">
+            <div
+              class="progress-bar-fill"
+              [style.width.%]="progressPercent"
+            ></div>
+            <div
+              class="progress-bar-thumb"
+              [style.left.%]="progressPercent"
+              (mousedown)="onThumbMouseDown($event)"
+            ></div>
+          </div>
+        </div>
+
+        <span class="frame-counter">
+          {{ (currentFrame + 1) }} / {{ totalFrames }}
+        </span>
+
+        <div class="speed-selector">
+          <button
+            *ngFor="let speed of speedOptions"
+            class="speed-btn"
+            [class.active]="playbackSpeed === speed"
+            (click)="onSpeedChange(speed)"
+          >{{ speed }}x</button>
+        </div>
+      </div>
+
+      <div class="timeline-container">
+        <div class="timeline-track" (click)="onTimelineClick($event)">
+          <div
+            *ngFor="let record of records; let i = index"
+            class="timeline-dot"
+            [class.active]="currentFrame === i"
+            [class.passed]="i <= currentFrame"
+            [style.left]="getDotPosition(i)"
+            (mouseenter)="hoveredDotIndex = i"
+            (mouseleave)="hoveredDotIndex = -1"
+            (click)="onOperationClick(i)"
+          >
+            <div *ngIf="hoveredDotIndex === i" class="dot-tooltip">
+              <span class="tooltip-color" [style.background-color]="record.operatorColor"></span>
+              <span>{{ record.operatorName }} {{ getOperationLabel(record.type) }} {{ record.description }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="timeline-labels">
+          <span *ngIf="records.length > 0" class="label-start">{{ formatTime(records[0].timestamp) }}</span>
+          <span *ngIf="records.length > 0" class="label-end">{{ formatTime(records[records.length - 1].timestamp) }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

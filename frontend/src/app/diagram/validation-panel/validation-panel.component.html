@@ -1,0 +1,41 @@
+<div class="validation-panel">
+  <div class="panel-header">
+    <h3>
+      <span *ngIf="errors.length > 0">⚠️ 校验结果 ({{ errors.length }})</span>
+      <span *ngIf="errors.length === 0" class="success-title">✅ 流程图校验通过</span>
+    </h3>
+    <button class="close-btn" (click)="close.emit()">✕</button>
+  </div>
+
+  <div class="panel-content" *ngIf="errors.length === 0">
+    <div class="success-container">
+      <div class="success-icon">✓</div>
+      <p class="success-text">流程图校验通过</p>
+      <p class="success-subtext">所有检查项均已通过，流程图结构完整</p>
+    </div>
+  </div>
+
+  <div class="panel-content" *ngIf="errors.length > 0">
+    <div
+      *ngFor="let error of errors; trackBy: trackByIndex"
+      class="error-card"
+      [class.error-severity]="error.severity === 'error'"
+      [class.warning-severity]="error.severity === 'warning'"
+      (click)="onCardClick(error)"
+    >
+      <div class="card-header">
+        <span class="error-icon">{{ getErrorIcon(error.type) }}</span>
+        <span class="severity-badge" [class.error]="error.severity === 'error'" [class.warning]="error.severity === 'warning'">
+          {{ formatSeverity(error.severity) }}
+        </span>
+      </div>
+      <div class="card-body">
+        <p class="error-message">{{ error.message }}</p>
+        <p *ngIf="error.nodeIds && error.nodeIds.length > 0" class="node-info">
+          <span class="node-label">涉及节点:</span>
+          <span class="node-names">{{ getNodeNames(error.nodeIds) }}</span>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>

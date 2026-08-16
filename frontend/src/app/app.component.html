@@ -1,0 +1,14 @@
+<div class="app-container">
+  <header class="app-header">
+    <div class="logo">
+      <h1>FlowCollab</h1>
+    </div>
+    <nav class="nav-menu" *ngIf="authService.isLoggedIn()">
+      <a routerLink="/dashboard" routerLinkActive="active">我的流程图</a>
+      <a (click)="logout()" class="logout-btn">退出</a>
+    </nav>
+  </header>
+  <main class="app-main">
+    <router-outlet></router-outlet>
+  </main>
+</div>

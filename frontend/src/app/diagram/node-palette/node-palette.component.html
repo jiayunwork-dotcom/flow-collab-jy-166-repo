@@ -1,0 +1,9 @@
+<div class="node-palette">
+  <h4>节点类型</h4>
+  <div class="node-list">
+    <div *ngFor="let node of nodeTypes" class="node-item">
+      <div class="node-preview" [style.background]="node.color"></div>
+      <span class="node-label">{{ node.label }}</span>
+    </div>
+  </div>
+</div>
